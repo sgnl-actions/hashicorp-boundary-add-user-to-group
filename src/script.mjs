@@ -218,7 +218,8 @@ export default {
           groupId,
           userId,
           authMethodId,
-          userAdded: false
+          userAdded: false,
+          addedAt: new Date().toISOString()
         };
       }
 

@@ -217,6 +217,7 @@ describe('HashiCorp Boundary Add User to Group Script', () => {
       expect(result.userAdded).toBe(false);
       expect(result.groupId).toBe('g_1234567890');
       expect(result.userId).toBe('u_1234567890');
+      expect(result.addedAt).toBeDefined();
     });
 
     test('should add user and return userAdded=true when user is not a member', async () => {

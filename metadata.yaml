@@ -52,11 +52,11 @@ outputs:
 
   userAdded:
     type: boolean
-    description: Whether the user was successfully added to group
+    description: Whether the user was added to the group. False if the user was already a member (no mutation performed).
 
   addedAt:
     type: datetime
-    description: When the operation completed (ISO 8601)
+    description: When the action ran (ISO 8601). Set regardless of whether a mutation occurred; check userAdded to determine if the group membership changed.
 
 # Required secrets (configured at deployment time)
 secrets:

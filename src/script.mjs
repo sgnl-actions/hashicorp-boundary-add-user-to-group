@@ -176,7 +176,8 @@ export default {
    * @param {string} context.secrets.BASIC_PASSWORD - Password for HashiCorp Boundary authentication
    * @param {string} context.environment.ADDRESS - Default HashiCorp Boundary API base URL
    *
-   * @returns {Object} Job results
+   * @returns {Object} Job results. userAdded is false if the user was already
+   *   a member of the group (idempotent no-op); addedAt is always set.
    */
   invoke: async (params, context) => {
     console.log('Starting HashiCorp Boundary Add User to Group action');

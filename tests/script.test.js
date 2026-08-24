@@ -162,7 +162,7 @@ describe('HashiCorp Boundary Add User to Group Script', () => {
           return {
             ok: true,
             status: 200,
-            json: async () => ({ version: 1 })
+            json: async () => ({ version: 1, member_ids: [] })
           };
         }
 
@@ -180,6 +180,110 @@ describe('HashiCorp Boundary Add User to Group Script', () => {
       for (const req of capturedRequests) {
         expect(req.options.headers['User-Agent']).toBe(SGNL_USER_AGENT);
       }
+    });
+
+    test('should skip add and return userAdded=false when user is already a member', async () => {
+      const params = {
+        groupId: 'g_1234567890',
+        userId: 'u_1234567890',
+        authMethodId: 'ampw_1234567890'
+      };
+
+      let addMemberCalled = false;
+      global.fetch = async (url, options) => {
+        if (url.includes(':authenticate')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ attributes: { token: 'mock-token' } })
+          };
+        }
+
+        if (url.includes('/v1/groups/') && options.method === 'GET') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ version: 1, member_ids: ['u_1234567890'] })
+          };
+        }
+
+        addMemberCalled = true;
+        return { ok: true, status: 200, json: async () => ({}) };
+      };
+
+      const result = await script.invoke(params, mockContext);
+
+      expect(addMemberCalled).toBe(false);
+      expect(result.userAdded).toBe(false);
+      expect(result.groupId).toBe('g_1234567890');
+      expect(result.userId).toBe('u_1234567890');
+    });
+
+    test('should add user and return userAdded=true when user is not a member', async () => {
+      const params = {
+        groupId: 'g_1234567890',
+        userId: 'u_1234567890',
+        authMethodId: 'ampw_1234567890'
+      };
+
+      global.fetch = async (url, options) => {
+        if (url.includes(':authenticate')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ attributes: { token: 'mock-token' } })
+          };
+        }
+
+        if (url.includes('/v1/groups/') && options.method === 'GET') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ version: 2, member_ids: ['u_other0000001'] })
+          };
+        }
+
+        return { ok: true, status: 200, json: async () => ({}) };
+      };
+
+      const result = await script.invoke(params, mockContext);
+
+      expect(result.userAdded).toBe(true);
+      expect(result.groupId).toBe('g_1234567890');
+      expect(result.userId).toBe('u_1234567890');
+      expect(result.addedAt).toBeDefined();
+    });
+
+    test('should handle group with no member_ids field', async () => {
+      const params = {
+        groupId: 'g_1234567890',
+        userId: 'u_1234567890',
+        authMethodId: 'ampw_1234567890'
+      };
+
+      global.fetch = async (url, options) => {
+        if (url.includes(':authenticate')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ attributes: { token: 'mock-token' } })
+          };
+        }
+
+        if (url.includes('/v1/groups/') && options.method === 'GET') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ version: 1 })
+          };
+        }
+
+        return { ok: true, status: 200, json: async () => ({}) };
+      };
+
+      const result = await script.invoke(params, mockContext);
+
+      expect(result.userAdded).toBe(true);
     });
 
     // Note: Testing actual Boundary API calls would require mocking fetch
